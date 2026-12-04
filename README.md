@@ -5,6 +5,12 @@ Prepared by Ads Marketers · Quotation AM-2026-077.
 
 **Live demo:** https://asifclaude123.github.io/Zenza_Prototype/
 
+## Install on your phone
+- **Android (Chrome):** open the link → tap **Install** on the login screen (or ⋮ menu → *Install app*).
+- **iPhone (Safari):** open the link → Share → **Add to Home Screen**.
+
+The app then opens full screen from its own Zenza icon and works offline.
+
 ## Demo login
 - Username: `admin`
 - Password: `admin`

@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zenza App — Interactive Prototype</title>
+<title>Zenza</title>
+<meta name="theme-color" content="#080808">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zenza">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap">
 <style>
 :root{--bg:#080808;--card:#131314;--card2:#1C1C1E;--line:rgba(255,255,255,.07);--text:#F6F3EF;--mute:#8E8B88;--m:#B23A40;--m2:#E0525A;--md:#7E242A;--y:#FFC233;--g:#3DDC84;--r:#FF5A5F;--f:'Urbanist',system-ui,-apple-system,sans-serif}
@@ -14,6 +22,23 @@ button,input,textarea,select{font-family:inherit;color:inherit}
 input,textarea,select{background:none;border:0;outline:0;font-size:15px}
 svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
+html,body{overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+button,a,.chip,.gcard,.fcard,.li,.opt,.pay,.menurow,.bt,.ib,.tab,.addon{touch-action:manipulation}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);will-change:transform}
+.page.in-f{animation:pinF .32s cubic-bezier(.2,.85,.25,1)}
+.page.in-b{animation:pinB .32s cubic-bezier(.2,.85,.25,1)}
+.page.in-t{animation:pinT .22s ease-out}
+@keyframes pinF{from{transform:translateX(32%);opacity:.2}}
+@keyframes pinB{from{transform:translateX(-24%);opacity:.2}}
+@keyframes pinT{from{opacity:0;transform:scale(.985)}}
+.gcard,.fcard,.li,.opt,.pay,.menurow,.bt,.ib,.chip,.addon,.citem,.ocard,.kpi,.tab .ti{transition:transform .14s ease}
+.gcard:active,.fcard:active,.li:active,.opt:active,.pay:active,.menurow:active,.bt:active,.ib:active,.chip:active,.addon:active{transform:scale(.965)}
+.inst{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:20px;background:linear-gradient(120deg,rgba(255,194,51,.14),rgba(178,58,64,.14));border:1px solid rgba(255,194,51,.3);margin-bottom:14px}
+.inst img{width:40px;height:40px;border-radius:12px}
+.inst div{flex:1}.inst b{font-size:14px;display:block}.inst small{font-size:12px;color:var(--mute)}
+@media (display-mode: standalone){#fab,#panel{display:none!important}}
 /* presenter panel */
 #panel{width:310px;flex:none;height:100vh;position:sticky;top:0;overflow:auto;padding:28px 22px 40px;border-right:1px solid var(--line);scrollbar-width:thin}
 #panel .plogo{width:120px;margin-bottom:14px}
@@ -401,7 +426,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
   .sb{height:calc(env(safe-area-inset-top) + 14px)}
   .dtop,.maptop{top:calc(env(safe-area-inset-top) + 16px)}
   #push{top:calc(env(safe-area-inset-top) + 10px)}
-  #fab{top:auto;bottom:calc(env(safe-area-inset-bottom) + 100px);right:8px;width:34px;height:34px;opacity:.7}
+  #fab{display:none!important}
   .tabbar{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
   .bottombar{bottom:calc(env(safe-area-inset-bottom) + 16px)}
   #toast{bottom:calc(env(safe-area-inset-bottom) + 100px)}
@@ -536,17 +561,21 @@ function totals(){const sub=S.cart.reduce((a,c)=>a+lineUnit(c)*c.qty,0);let disc
 const app=$('#app');let timers=[];
 function addTimer(t){timers.push(t)}
 function clearTimers(){timers.forEach(t=>{clearInterval(t);clearTimeout(t);cancelAnimationFrame(t)});timers=[]}
-function go(screen,params,opts={}){if(!opts.replace)S.stack.push({screen:S.screen,params:S.params});S.screen=screen;S.params=params||{};render(true)}
-function back(){const p=S.stack.pop();if(!p)return;S.screen=p.screen;S.params=p.params;render(true)}
-function tabGo(s){S.stack=[];S.screen=s;S.params={};render(true)}
+let histDepth=0;
+function go(screen,params,opts={}){if(!opts.replace){S.stack.push({screen:S.screen,params:S.params});try{history.pushState({z:1},'');histDepth++}catch(e){}}S.screen=screen;S.params=params||{};render(true,'f')}
+function doBack(){const p=S.stack.pop();if(!p)return;S.screen=p.screen;S.params=p.params;render(true,'b')}
+function back(){if($('#overlay').classList.contains('show')&&!$('#overlay').dataset.keep){closeOverlay();return}if(!S.stack.length)return;if(histDepth>0){try{history.back();return}catch(e){}}doBack()}
+window.addEventListener('popstate',()=>{histDepth=Math.max(0,histDepth-1);const o=$('#overlay');if(o.classList.contains('show')&&!o.dataset.keep){closeOverlay();try{history.pushState({z:1},'');histDepth++}catch(e){}return}if(S.stack.length){doBack();return}const home={customer:'home',rider:'r_home',manager:'m_dash'}[S.role];if(home&&S.screen!==home)tabGo(home)});
+function tabGo(s){if(S.screen!==s)hap();S.stack=[];S.screen=s;S.params={};render(true,'t')}
+function hap(){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}}
 function refresh(){render(false)}
-function render(reset){
+function render(reset,dir){
  const sc=app.querySelector('.scroll,.tsheet');const top=sc?sc.scrollTop:0;
  clearTimers();closeOverlay(true);
  const fn=SCREENS[S.screen]||SCREENS.home;
- app.innerHTML=statusBar()+fn(S.params||{})+tabbar()+'<div class="homebar"></div>';
+ app.innerHTML=`<div class="page${dir?' in-'+dir:''}">`+statusBar()+fn(S.params||{})+'</div>'+tabbar()+'<div class="homebar"></div>';
  const ns=app.querySelector('.scroll,.tsheet');if(ns&&!reset)ns.scrollTop=top;
- if(reset&&ns)ns.classList.add('fade');
+ if(reset&&ns&&!dir)ns.classList.add('fade');
  AFTER[S.screen]&&AFTER[S.screen]();
 }
 function statusBar(){const fl=['splash','dish','track','r_job'].includes(S.screen);return `<div class="sb${fl?' float':''}"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5" width="3" height="7" rx="1" fill="#fff"/><rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><path d="M8 2.5c2.3 0 4.4.9 6 2.4l1.3-1.3A10.4 10.4 0 0 0 8 .6 10.4 10.4 0 0 0 .7 3.6L2 4.9a8.5 8.5 0 0 1 6-2.4zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.3-1.3A6.6 6.6 0 0 0 8 4.2 6.6 6.6 0 0 0 3.3 6.1l1.3 1.3C5.5 6.6 6.7 6.1 8 6.1zm0 3.4L6 11.5 8 12l2-.5z"/></svg><span class="bat"><i></i></span></span></div>`}
@@ -567,12 +596,19 @@ function closeOverlay(silent){const o=$('#overlay');if(o.dataset.keep&&silent)re
 function sheet(inner){overlay(`<div class="scrim" onclick="closeOverlay()"></div><div class="sheet"><div class="handle"></div>${inner}</div>`)}
 
 function initSlider(onDone){const k=$('#knob'),sl=$('#slider');if(!k)return;let sx=null,x=0;const max=()=>sl.clientWidth-68;
- const done=()=>{k.style.transition='left .25s';k.style.left=(max()+6)+'px';sl.classList.add('ok');setTimeout(onDone,280)};
+ const done=()=>{hap();k.style.transition='left .25s';k.style.left=(max()+6)+'px';sl.classList.add('ok');setTimeout(onDone,280)};
  const reset=()=>{k.style.transition='left .3s';k.style.left='6px';x=0};
  k.onpointerdown=e=>{sx=e.clientX;k.setPointerCapture(e.pointerId);k.style.transition='none'};
  k.onpointermove=e=>{if(sx===null)return;x=Math.max(0,Math.min(max(),e.clientX-sx));k.style.left=(6+x)+'px'};
  k.onpointerup=()=>{if(sx===null)return;sx=null;if(x>max()*.7)done();else reset()};
  sl.onclick=e=>{if(e.target!==k&&!k.contains(e.target))done()}}
+let deferredInstall=null;const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(['login','home','profile'].includes(S.screen))refresh()});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;toast('Zenza installed 🎉');refresh()});
+function installCard(){if(isStandalone()||S.hideInstall)return'';return `<div class="inst"><img src="icons/icon-192.png" onerror="this.src=IMG.logo"><div><b>Install the Zenza app</b><small>Home screen icon · full screen · works offline</small></div><button class="btn sm yel" onclick="installApp()">Install</button></div>`}
+async function installApp(){if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice;deferredInstall=null;if(r.outcome==='accepted')S.hideInstall=true;refresh();return}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ sheet(`<div class="h2">Install Zenza</div><div class="mute" style="margin:6px 0 18px">Add Zenza to your home screen in 2 taps.</div>${(ios?[['1','Tap the Share button','At the bottom of Safari'],['2','Choose “Add to Home Screen”','Scroll down the share menu if needed'],['3','Tap “Add”','Zenza appears on your home screen']]:[['1','Open the browser menu','The ⋮ button at the top right of Chrome'],['2','Tap “Install app” or “Add to Home screen”',''],['3','Tap “Install”','Zenza opens full screen like a normal app']]).map(s=>`<div class="opt" style="cursor:default"><div class="oi" style="color:var(--y);font-weight:800">${s[0]}</div><div class="ot"><b>${s[1]}</b><small>${s[2]}</small></div></div>`).join('')}<button class="btn" style="margin-top:8px" onclick="closeOverlay()">Got it</button>`)}
 /* ---------- auth ---------- */
 function doLogin(){const u=$('#lu').value.trim(),p=$('#lp').value;if(u!=='admin'||p!=='admin'){$('#lerr').textContent='Wrong username or password. Try admin / admin';const f=$('#lform');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');return}loginAs(S.loginRole)}
 function loginAs(role){S.role=role;S.user={customer:{n:'Rahim Ahmed',ph:'+880 1711-234567'},rider:{n:'Rakib Hasan',ph:'+880 1812-445566'},manager:{n:'Zenza Manager',ph:'+880 1762-187768'}}[role];S.stack=[];
@@ -584,7 +620,7 @@ function doRegister(){const n=$('#rn').value.trim(),ph=$('#rph').value.trim();if
 
 /* ---------- customer actions ---------- */
 function openDish(id){S.dish={id,qty:1,a:[],v:0};S.descOpen=false;go('dish',{id})}
-function quickAdd(id,ev){ev&&ev.stopPropagation();const m=item(id);if(!m.on){toast('Sold out right now');return}addToCart({id,qty:1,a:[],v:0});toast(`${m.n} added to cart`);refresh()}
+function quickAdd(id,ev){ev&&ev.stopPropagation();const m=item(id);if(!m.on){toast('Sold out right now');return}hap();addToCart({id,qty:1,a:[],v:0});toast(`${m.n} added to cart`);refresh()}
 function addToCart(x){const key=x.id+'|'+(x.v||0)+'|'+x.a.slice().sort().join(',');const ex=S.cart.find(c=>c.key===key);if(ex)ex.qty+=x.qty;else S.cart.push({...x,a:x.a.slice(),key})}
 function dishAdd(now){const d=S.dish;addToCart({...d});if(now){go('checkout')}else{toast('Added to cart');back()}}
 function setQty(i,d){S.cart[i].qty+=d;if(S.cart[i].qty<=0)S.cart.splice(i,1);refresh()}
@@ -661,7 +697,7 @@ SCREENS.login=()=>`<div class="scroll" style="padding-top:8px"><img class="authl
 <div class="field">${ic('lock')}<input id="lp" type="${S.pass?'text':'password'}" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()"><span style="cursor:pointer" onclick="S.pass=!S.pass;const i=$('#lp');i.type=S.pass?'text':'password'">${ic('eye')}</span></div></div>
 <div class="err" id="lerr"></div>
 <div class="hint">${ic('lock')}<div>Demo login · user <b>admin</b> · password <b>admin</b><br><span class="mute small">${S.loginRole==='customer'?'Opens the customer app':S.loginRole==='rider'?'Opens Rider mode (same app)':'Opens Manager mode (same app)'}</span></div></div>
-<button class="btn" onclick="doLogin()">Sign in ${ic('right')}</button>
+<button class="btn" onclick="doLogin()">Sign in ${ic('right')}</button><div style="height:14px"></div>${installCard()}
 ${S.loginRole==='customer'?`<div class="divider">or</div><button class="btn ghost" onclick="go('phone')">${ic('phone')} Continue with phone OTP</button>
 <div style="text-align:center;margin-top:22px" class="mute">New to Zenza? <a style="color:var(--y);font-weight:700;cursor:pointer" onclick="go('register')">Create account</a></div>`:`<div class="mute small" style="text-align:center;margin-top:18px">Rider and manager accounts are created by Zenza.</div>`}</div>`;
 
@@ -691,7 +727,7 @@ function gridCard(m){return `<div class="gcard${m.on?'':' off'}" onclick="openDi
 SCREENS.home=()=>{const a=S.active;const list=S.menu.filter(m=>S.cat==='All'||m.c.includes(S.cat));const bn=S.banners.filter(b=>b.on);return `<div class="scroll">
 <div class="hhead" style="margin-bottom:14px"><img src="${IMG.logo}" class="hlogo" alt="Zenza"><span style="flex:1"></span><button class="ib" onclick="go('notifs')">${ic('bell')}<span class="dot"></span></button><div class="avatar" onclick="tabGo('profile')" style="cursor:pointer">${S.user?S.user.n[0]:'G'}</div></div>
 <div class="pill" style="cursor:pointer;margin-bottom:14px" onclick="go('addresses')">${ic('pin',15)}<span class="mute">Deliver to</span> ${ADDR[S.addr].t} · Kandirpar ${ic('down',14)}</div>
-<div class="h1">Hello, ${S.user?S.user.n.split(' ')[0]:'Guest'}</div><div class="mute" style="margin-top:4px">What are you craving today?</div>
+${S.homeInstall===false?'':installCard().replace('</button></div>','</button><button class="ib" style="width:32px;height:32px" onclick="S.homeInstall=false;refresh()">'+ic('x',14)+'</button></div>')}<div class="h1">Hello, ${S.user?S.user.n.split(' ')[0]:'Guest'}</div><div class="mute" style="margin-top:4px">What are you craving today?</div>
 <div class="search" onclick="go('search')">${ic('search')}<span style="flex:1">Search platters, ramen, soup…</span><span class="fb">${ic('sliders',18)}</span></div>
 ${a&&stageOf(a)<3?`<div class="strip" onclick="go('track')"><div class="si">${ic('nav')}</div><div style="flex:1"><b style="font-size:15px">${['Order confirmed','Preparing your food','Rider on the way'][stageOf(a)]}</b><div class="mute small">#${a.id} · Arriving in <b id="stripEta" style="color:var(--y)">${etaMin(a)} min</b></div></div>${ic('right')}</div>`:''}
 <div class="bento">
@@ -781,7 +817,7 @@ SCREENS.profile=()=>`<div class="topbar"><span style="width:46px"></span><span c
 <div class="card" style="padding:18px;display:flex;align-items:center;gap:14px"><div class="avatar" style="width:62px;height:62px;font-size:24px">${S.user.n[0]}</div><div style="flex:1"><div class="h3">${S.user.n}</div><div class="mute small">${S.user.ph}</div></div><button class="ib" onclick="toast('Edit profile')">${ic('edit',18)}</button></div>
 <div class="bento" style="margin-top:12px"><div class="kpi"><small>Orders</small><b>${S.past.length+(S.active?1:0)}</b></div><div class="kpi yel"><small>Saved addresses</small><b>${ADDR.length}</b></div></div>
 <div style="margin-top:16px">${[['pin','Saved addresses','Home, Office',"go('addresses')"],['receipt','Order history','Re-order in one tap',"tabGo('orders')"],['bell','Notifications','Order updates & offers',"go('notifs')"],['tag','Offers & coupons','ZENZA20 available',"toast('Use ZENZA20 at checkout')"],['phone','Call Zenza','01762-187768',"callPerson('Zenza Restaurant','Opp. Cumilla Zilla School')"]].map(r=>`<div class="menurow" onclick="${r[3]}"><div class="mi">${ic(r[0])}</div><span>${r[1]}<small>${r[2]}</small></span>${ic('right')}</div>`).join('')}</div>
-<div class="label" style="margin-top:18px">Same app · staff modes</div>
+${installCard()?'<div style="height:12px"></div>'+installCard():''}<div class="label" style="margin-top:18px">Same app · staff modes</div>
 <div class="menurow" onclick="loginAs('rider')"><div class="mi" style="color:var(--y)">${ic('nav')}</div><span>Switch to Rider mode<small>For Zenza delivery riders</small></span>${ic('right')}</div>
 <div class="menurow" onclick="loginAs('manager')"><div class="mi" style="color:var(--g)">${ic('chart')}</div><span>Switch to Manager mode<small>Orders, menu, offers & riders</small></span>${ic('right')}</div>
 <button class="btn red" style="margin-top:14px" onclick="logout()">${ic('logout')} Log out</button></div>`;
@@ -915,6 +951,9 @@ function jump(screen,role,params,seedCart){closePanel();if(role&&S.role!==role){
  S.screen=screen;S.params=params||{};render(true)}
 function resetAll(){closePanel();S=freshState();render(true)}
 $('#plogo').src=IMG.logo;
+(()=>{const sc=$('#screen');let sx=null,sy=0;sc.addEventListener('touchstart',e=>{const r=sc.getBoundingClientRect(),t=e.touches[0];sx=(t.clientX-r.left<22&&S.stack.length)?t.clientX:null;sy=t.clientY},{passive:true});
+ sc.addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0];if(t.clientX-sx>70&&Math.abs(t.clientY-sy)<80)back();sx=null},{passive:true})})();
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 render(true);
 </script>
 </body>
